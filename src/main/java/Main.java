@@ -12,11 +12,11 @@ public class Main {
             if(command.equals("exit")){
                 break;
             }
-            else if(command.startsWith("echo ")){
-                System.out.println(command.substring(5));
+            else if(command.startsWith("echo ") | command.startsWith("exit ") ){
+                System.out.println(command + " is a shell builtin");
             }
             else{
-                System.out.println(command + ": command not found");
+                System.out.println(command + ": not found");
             }
            
         }
