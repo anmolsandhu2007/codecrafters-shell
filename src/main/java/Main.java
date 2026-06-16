@@ -20,7 +20,7 @@ public class Main {
                 System.out.println("type is a shell builtin");
             }
             else{
-                System.out.println(command + ": not found");
+                System.out.println(command.startswith(5) + ": not found");
             }
            
         }
