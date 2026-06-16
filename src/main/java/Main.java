@@ -12,8 +12,8 @@ public class Main {
             if(command.equals("exit")){
                 break;
             }
-            else if(command.startsWith("echo ") | command.startsWith("exit ") ){
-                System.out.println(command + " is a shell builtin");
+            else if(command.startsWith("type echo ") | command.startsWith("type exit ") ){
+                System.out.println(command.substring(5) + " is a shell builtin");
             }
             else{
                 System.out.println(command + ": not found");
