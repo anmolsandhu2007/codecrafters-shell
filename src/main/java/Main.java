@@ -15,6 +15,9 @@ public class Main {
             
             if(command.equals("exit")){
                 break;
+            }
+            else if(command.startsWith("echo ")) {
+               System.out.println(command.substring(5));
             }    
             else if(command.startsWith("type ")) {
 
@@ -24,9 +27,9 @@ public class Main {
                 || cmd.equals("exit")
                 || cmd.equals("type")) {
 
-             System.out.println(cmd + " is a shell builtin");
-            }
-            else {
+                      System.out.println(cmd + " is a shell builtin");
+                }
+                else {
 
                     String pathEnv = System.getenv("PATH");
                     String[] dirs = pathEnv.split(File.pathSeparator);
@@ -35,20 +38,23 @@ public class Main {
 
                     for(String dir : dirs) {
 
-                    Path p = Paths.get(dir, cmd);
+                     Path p = Paths.get(dir, cmd);
 
-                    if(Files.exists(p) && Files.isExecutable(p)) {
-                    System.out.println(cmd + " is " + p);
-                    found = true;
-                    break;
+                     if(Files.exists(p) && Files.isExecutable(p)) {
+                          System.out.println(cmd + " is " + p);
+                          found = true;
+                          break;
+                        }
+                    }
+
+                    if(!found) {
+                      System.out.println(cmd + ": not found");
+                    }
                 }
-        }
-
-        if(!found) {
-            System.out.println(cmd + ": not found");
-        }
-    }
-}
+            }
+            else {
+                System.out.println(command + ": not found");
+            }
            
         }
         
