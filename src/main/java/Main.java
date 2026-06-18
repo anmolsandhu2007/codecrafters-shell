@@ -1,3 +1,7 @@
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Scanner;
 
 public class Main {
@@ -11,25 +15,40 @@ public class Main {
             
             if(command.equals("exit")){
                 break;
+            }    
+            else if(command.startsWith("type ")) {
+
+                String cmd = command.substring(5);
+
+                if(cmd.equals("echo")
+                || cmd.equals("exit")
+                || cmd.equals("type")) {
+
+             System.out.println(cmd + " is a shell builtin");
             }
-            else if(command.startsWith("echo ")){
-                System.out.println(command.substring(5));
-            }
-            else if(command.startsWith("type echo") ){
-                System.out.println("echo is a shell builtin");
-            }
-            else if(command.startsWith("type exit") ){
-                System.out.println("exit is a shell builtin");
-            }
-            else if(command.startsWith("type type") ){
-                System.out.println("type is a shell builtin");
-            }
-            else if(command.startsWith("type ")){
-                System.out.println(command.substring(5) + ": not found");
-            }
-            else{
-                System.out.println(command+ ": not found");
-            }
+            else {
+
+                    String pathEnv = System.getenv("PATH");
+                    String[] dirs = pathEnv.split(File.pathSeparator);
+
+                    boolean found = false;
+
+                    for(String dir : dirs) {
+
+                    Path p = Paths.get(dir, cmd);
+
+                    if(Files.exists(p) && Files.isExecutable(p)) {
+                    System.out.println(cmd + " is " + p);
+                    found = true;
+                    break;
+                }
+        }
+
+        if(!found) {
+            System.out.println(cmd + ": not found");
+        }
+    }
+}
            
         }
         
