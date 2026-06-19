@@ -41,6 +41,12 @@ public class Main {
 
                 String targetDir = command.substring(3);
 
+                // Handle cd ~
+                if (targetDir.equals("~")) {
+                    currentDirectory = System.getenv("HOME");
+                    
+                }
+
                 Path newPath;
 
                 // Absolute path
@@ -112,7 +118,6 @@ public class Main {
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
 
-                        // Run external programs from current shell directory
                         pb.directory(new File(currentDirectory));
 
                         pb.inheritIO();
