@@ -14,8 +14,7 @@ public class Main {
                 || cmd.equals("cd");
     }
 
-    // 🔥 NEW: tokenizer with single quote support
-   private static List<String> tokenize(String input) {
+    private static List<String> tokenize(String input) {
         List<String> args = new ArrayList<>();
         StringBuilder current = new StringBuilder();
 
@@ -26,9 +25,6 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            // =========================
-            // OUTSIDE QUOTES ESCAPE
-            // =========================
             if (!inSingleQuote && !inDoubleQuote) {
                 if (escapeOutside) {
                     current.append(c);
@@ -63,9 +59,6 @@ public class Main {
                 continue;
             }
 
-            // =========================
-            // SINGLE QUOTES (literal)
-            // =========================
             if (inSingleQuote) {
                 if (c == '\'') {
                     inSingleQuote = false;
@@ -75,9 +68,6 @@ public class Main {
                 continue;
             }
 
-            // =========================
-            // DOUBLE QUOTES (NEW LOGIC)
-            // =========================
             if (inDoubleQuote) {
 
                 if (c == '"') {
@@ -86,16 +76,14 @@ public class Main {
                 }
 
                 if (c == '\\') {
-                    // lookahead
                     if (i + 1 < input.length()) {
                         char next = input.charAt(i + 1);
 
                         if (next == '"' || next == '\\') {
                             current.append(next);
-                            i++; // skip next char
+                            i++;
                             continue;
                         } else {
-                            // backslash treated literally in this stage
                             current.append('\\');
                             continue;
                         }
@@ -123,7 +111,6 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
-
         String currentDirectory = System.getProperty("user.dir");
 
         while (true) {
@@ -138,8 +125,6 @@ public class Main {
             else if (command.startsWith("echo")) {
 
                 List<String> partsList = tokenize(command);
-
-                // remove "echo" itself
                 partsList.remove(0);
 
                 System.out.println(String.join(" ", partsList));
@@ -171,8 +156,7 @@ public class Main {
                 if (Files.exists(newPath) && Files.isDirectory(newPath)) {
                     currentDirectory = newPath.toAbsolutePath().toString();
                 } else {
-                    System.out.println(
-                            "cd: " + targetDir + ": No such file or directory");
+                    System.out.println("cd: " + targetDir + ": No such file or directory");
                 }
             }
 
@@ -190,10 +174,9 @@ public class Main {
                     boolean found = false;
 
                     for (String dir : dirs) {
-
                         Path p = Paths.get(dir, cmd);
 
-                        if (Files.exists(p) && Files.isExecutable(p)) {
+                        if (Files.exists(p)) {
                             System.out.println(cmd + " is " + p);
                             found = true;
                             break;
@@ -208,11 +191,26 @@ public class Main {
 
             else {
 
-                // 🔥 NEW: proper shell-style parsing
                 List<String> partsList = tokenize(command);
                 if (partsList.isEmpty()) continue;
 
-                String[] parts = partsList.toArray(new String[0]);
+                List<String> cmdParts = new ArrayList<>();
+                String outputFile = null;
+
+                for (int i = 0; i < partsList.size(); i++) {
+                    String token = partsList.get(i);
+
+                    if (token.equals(">") || token.equals("1>")) {
+                        if (i + 1 < partsList.size()) {
+                            outputFile = partsList.get(i + 1);
+                            i++;
+                        }
+                    } else {
+                        cmdParts.add(token);
+                    }
+                }
+
+                String[] parts = cmdParts.toArray(new String[0]);
                 String cmd = parts[0];
 
                 String pathEnv = System.getenv("PATH");
@@ -224,13 +222,27 @@ public class Main {
 
                     Path p = Paths.get(dir, cmd);
 
-                    if (Files.exists(p) && Files.isExecutable(p)) {
+                    if (Files.exists(p)) {
 
                         found = true;
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.directory(new File(currentDirectory));
-                        pb.inheritIO();
+
+                        if (outputFile != null) {
+
+                            Path outPath = Paths.get(outputFile);
+
+                            if (!outPath.isAbsolute()) {
+                                outPath = Paths.get(currentDirectory, outputFile);
+                            }
+
+                            pb.redirectOutput(outPath.toFile());
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                        } else {
+                            pb.inheritIO();
+                        }
 
                         Process process = pb.start();
                         process.waitFor();
