@@ -21,48 +21,95 @@ public class Main {
 
         boolean inSingleQuote = false;
         boolean inDoubleQuote = false;
-        boolean escape = false;
+        boolean escapeOutside = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            // If escape is active (ONLY outside quotes)
-            if (escape) {
-                current.append(c);
-                escape = false;
-                continue;
-            }
-
-            // BACKSLASH (only outside quotes)
-            if (!inSingleQuote && !inDoubleQuote && c == '\\') {
-                escape = true;
-                continue;
-            }
-
-            // SINGLE QUOTES (ignored if in double quotes)
-            if (c == '\'' && !inDoubleQuote) {
-                inSingleQuote = !inSingleQuote;
-                continue;
-            }
-
-            // DOUBLE QUOTES (ignored if in single quotes)
-            if (c == '"' && !inSingleQuote) {
-                inDoubleQuote = !inDoubleQuote;
-                continue;
-            }
-
-            // SPACE handling (only outside quotes)
-            if (c == ' ' && !inSingleQuote && !inDoubleQuote) {
-                if (current.length() > 0) {
-                    args.add(current.toString());
-                    current.setLength(0);
+            // =========================
+            // OUTSIDE QUOTES ESCAPE
+            // =========================
+            if (!inSingleQuote && !inDoubleQuote) {
+                if (escapeOutside) {
+                    current.append(c);
+                    escapeOutside = false;
+                    continue;
                 }
-            } else {
+
+                if (c == '\\') {
+                    escapeOutside = true;
+                    continue;
+                }
+
+                if (c == '\'') {
+                    inSingleQuote = true;
+                    continue;
+                }
+
+                if (c == '"') {
+                    inDoubleQuote = true;
+                    continue;
+                }
+
+                if (c == ' ') {
+                    if (current.length() > 0) {
+                        args.add(current.toString());
+                        current.setLength(0);
+                    }
+                    continue;
+                }
+
+                current.append(c);
+                continue;
+            }
+
+            // =========================
+            // SINGLE QUOTES (literal)
+            // =========================
+            if (inSingleQuote) {
+                if (c == '\'') {
+                    inSingleQuote = false;
+                } else {
+                    current.append(c);
+                }
+                continue;
+            }
+
+            // =========================
+            // DOUBLE QUOTES (NEW LOGIC)
+            // =========================
+            if (inDoubleQuote) {
+
+                if (c == '"') {
+                    inDoubleQuote = false;
+                    continue;
+                }
+
+                if (c == '\\') {
+                    // lookahead
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+
+                        if (next == '"' || next == '\\') {
+                            current.append(next);
+                            i++; // skip next char
+                            continue;
+                        } else {
+                            // backslash treated literally in this stage
+                            current.append('\\');
+                            continue;
+                        }
+                    } else {
+                        current.append('\\');
+                        continue;
+                    }
+                }
+
                 current.append(c);
             }
         }
 
-        if (escape) {
+        if (escapeOutside) {
             current.append('\\');
         }
 
