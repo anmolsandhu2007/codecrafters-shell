@@ -28,8 +28,9 @@ public class Main {
                 String cmd = command.substring(5);
 
                 if (cmd.equals("echo")
-                        || cmd.equals("exit")
-                        || cmd.equals("type")) {
+                    || cmd.equals("exit")
+                    || cmd.equals("type")
+                    || cmd.equals("pwd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
