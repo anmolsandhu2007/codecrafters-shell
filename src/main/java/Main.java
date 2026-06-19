@@ -59,8 +59,14 @@ public class Main {
                 break;
             }
 
-            else if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
+            else if (command.startsWith("echo")) {
+
+                List<String> partsList = tokenize(command);
+
+                // remove "echo" itself
+                partsList.remove(0);
+
+                System.out.println(String.join(" ", partsList));
             }
 
             else if (command.equals("pwd")) {
