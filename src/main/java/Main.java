@@ -72,9 +72,6 @@ public class Main {
 
                         found = true;
 
-                        
-                        parts[0] = p.toString();
-
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.inheritIO();
 
