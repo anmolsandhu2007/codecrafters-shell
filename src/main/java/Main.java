@@ -2,7 +2,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Scanner;
+import java.util.*;
 
 public class Main {
 
@@ -12,6 +12,36 @@ public class Main {
                 || cmd.equals("type")
                 || cmd.equals("pwd")
                 || cmd.equals("cd");
+    }
+
+    // 🔥 NEW: tokenizer with single quote support
+    private static List<String> tokenize(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuote = !inSingleQuote;
+            } 
+            else if (c == ' ' && !inSingleQuote) {
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+            } 
+            else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args;
     }
 
     public static void main(String[] args) throws Exception {
@@ -60,8 +90,7 @@ public class Main {
                     currentDirectory = newPath.toAbsolutePath().toString();
                 } else {
                     System.out.println(
-                        "cd: " + targetDir + ": No such file or directory"
-                    );
+                            "cd: " + targetDir + ": No such file or directory");
                 }
             }
 
@@ -97,7 +126,11 @@ public class Main {
 
             else {
 
-                String[] parts = command.split(" ");
+                // 🔥 NEW: proper shell-style parsing
+                List<String> partsList = tokenize(command);
+                if (partsList.isEmpty()) continue;
+
+                String[] parts = partsList.toArray(new String[0]);
                 String cmd = parts[0];
 
                 String pathEnv = System.getenv("PATH");
@@ -114,9 +147,7 @@ public class Main {
                         found = true;
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
-
                         pb.directory(new File(currentDirectory));
-
                         pb.inheritIO();
 
                         Process process = pb.start();
