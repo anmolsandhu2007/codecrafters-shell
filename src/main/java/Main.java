@@ -15,24 +15,38 @@ public class Main {
     }
 
     // 🔥 NEW: tokenizer with single quote support
-    private static List<String> tokenize(String input) {
+   private static List<String> tokenize(String input) {
         List<String> args = new ArrayList<>();
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuote = false;
         boolean inDoubleQuote = false;
+        boolean escape = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            // SINGLE QUOTES
+            // If escape is active (ONLY outside quotes)
+            if (escape) {
+                current.append(c);
+                escape = false;
+                continue;
+            }
+
+            // BACKSLASH (only outside quotes)
+            if (!inSingleQuote && !inDoubleQuote && c == '\\') {
+                escape = true;
+                continue;
+            }
+
+            // SINGLE QUOTES (ignored if in double quotes)
             if (c == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
                 continue;
             }
 
-            // DOUBLE QUOTES
-            if (c == '\"' && !inSingleQuote) {
+            // DOUBLE QUOTES (ignored if in single quotes)
+            if (c == '"' && !inSingleQuote) {
                 inDoubleQuote = !inDoubleQuote;
                 continue;
             }
@@ -46,6 +60,10 @@ public class Main {
             } else {
                 current.append(c);
             }
+        }
+
+        if (escape) {
+            current.append('\\');
         }
 
         if (current.length() > 0) {
