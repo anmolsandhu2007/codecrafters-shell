@@ -22,91 +22,47 @@ public class Main {
             this.status = status;
         }
     }
-        private static void executePipeline(String command, String currentDirectory) throws Exception {
+       private static void executePipeline(
+        String command,
+        String currentDirectory
+) throws Exception {
 
-            String[] commands = command.split("\\|");
+    String[] pipelineParts =
+            command.split("\\|");
 
-            List<Process> processes = new ArrayList<>();
+    List<ProcessBuilder> builders =
+            new ArrayList<>();
 
-            Process previous = null;
+    for (String part : pipelineParts) {
 
-            for (int i = 0; i < commands.length; i++) {
+        List<String> args =
+                tokenize(part.trim());
 
-                String cmd = commands[i].trim();
+        ProcessBuilder pb =
+                new ProcessBuilder(args);
 
-                List<String> args = tokenize(cmd);
+        pb.directory(
+                new File(currentDirectory)
+        );
 
-                ProcessBuilder pb =
-                        new ProcessBuilder(args);
+        pb.redirectError(
+                ProcessBuilder.Redirect.INHERIT
+        );
 
-                pb.directory(
-                        new File(currentDirectory)
-                );
+        builders.add(pb);
+    }
 
-                pb.redirectError(
-                        ProcessBuilder.Redirect.INHERIT
-                );
+    // Java 9+
+    List<Process> processes =
+            ProcessBuilder.startPipeline(
+                    builders
+            );
 
-                // First command
-                if (i == 0) {
-
-                    pb.redirectInput(
-                            ProcessBuilder.Redirect.INHERIT
-                    );
-                }
-
-                // Middle / last commands
-                if (i == commands.length - 1) {
-
-                    pb.redirectOutput(
-                            ProcessBuilder.Redirect.INHERIT
-                    );
-
-                } else {
-
-                    pb.redirectOutput(
-                            ProcessBuilder.Redirect.PIPE
-                    );
-                }
-
-                Process process = pb.start();
-
-                // Connect previous stdout -> current stdin
-                if (previous != null) {
-
-                    Process producer = previous;
-                    Process consumer = process;
-
-                    Thread t = new Thread(() -> {
-
-                        try (
-                            var in = producer.getInputStream();
-
-                            var out =
-                            consumer.getOutputStream()
-                        ) {
-
-                            in.transferTo(out);
-
-                        } catch (Exception ignored) {
-
-                        }
-                    });
-
-                    t.start();
-                }
-
-                processes.add(process);
-
-                previous = process;
-            }
-
-            // Wait for all commands
-            for (Process p : processes) {
-
-                p.waitFor();
-            }
-        }
+    // Only wait for LAST process
+    processes.get(
+            processes.size() - 1
+    ).waitFor();
+}
     private static void reapFinishedJobs() {
 
     List<Job> jobsToRemove = new ArrayList<>();
