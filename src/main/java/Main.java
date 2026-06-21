@@ -27,16 +27,18 @@ public class Main {
         String currentDirectory
 ) throws Exception {
 
-    String[] pipelineParts =
-            command.split("\\|");
+    String[] pipelineParts = command.split("\\|");
 
     List<ProcessBuilder> builders =
             new ArrayList<>();
 
-    for (String part : pipelineParts) {
+    for (int i = 0; i < pipelineParts.length; i++) {
+
+        String part =
+                pipelineParts[i].trim();
 
         List<String> args =
-                tokenize(part.trim());
+                tokenize(part);
 
         ProcessBuilder pb =
                 new ProcessBuilder(args);
@@ -49,16 +51,31 @@ public class Main {
                 ProcessBuilder.Redirect.INHERIT
         );
 
+        // First command reads from terminal
+        if (i == 0) {
+
+            pb.redirectInput(
+                ProcessBuilder.Redirect.INHERIT
+            );
+        }
+
+        // Last command writes to terminal
+        if (i == pipelineParts.length - 1) {
+
+            pb.redirectOutput(
+                ProcessBuilder.Redirect.INHERIT
+            );
+        }
+
         builders.add(pb);
     }
 
-    // Java 9+
     List<Process> processes =
             ProcessBuilder.startPipeline(
                     builders
             );
 
-    // Only wait for LAST process
+    // Wait only for the last process
     processes.get(
             processes.size() - 1
     ).waitFor();
