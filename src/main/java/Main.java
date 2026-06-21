@@ -14,6 +14,7 @@ public class Main {
                 || cmd.equals("pwd")
                 || cmd.equals("cd");
     }
+
     private static Path findExecutable(String cmd) {
 
         String pathEnv = System.getenv("PATH");
@@ -32,6 +33,7 @@ public class Main {
 
         return null;
     }
+
     private static List<String> tokenize(String input) {
         List<String> args = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -44,6 +46,7 @@ public class Main {
             char c = input.charAt(i);
 
             if (!inSingleQuote && !inDoubleQuote) {
+
                 if (escapeOutside) {
                     current.append(c);
                     escapeOutside = false;
@@ -134,21 +137,25 @@ public class Main {
         while (true) {
 
             System.out.print("$ ");
+
+            if (!sc.hasNextLine()) break;
+
             String command = sc.nextLine();
 
             if (command.equals("exit") || command.equals("exit 0")) {
                 break;
             }
 
+            
             else if (command.startsWith("echo")) {
 
                 List<String> partsList = tokenize(command);
 
                 String stdoutFile = null;
                 String stderrFile = null;
-                
 
                 boolean appendStdout = false;
+                boolean appendStderr = false;
 
                 List<String> echoArgs = new ArrayList<>();
 
@@ -158,42 +165,38 @@ public class Main {
 
                     if (token.equals(">") || token.equals("1>")) {
 
-                        if (i + 1 < partsList.size()) {
-                            stdoutFile = partsList.get(i + 1);
-                            appendStdout = false;
-                            i++;
-                        }
+                        stdoutFile = partsList.get(i + 1);
+                        appendStdout = false;
+                        i++;
 
                     } else if (token.equals(">>") || token.equals("1>>")) {
 
-                        if (i + 1 < partsList.size()) {
-                            stdoutFile = partsList.get(i + 1);
-                            appendStdout = true;
-                            i++;
-                        }
+                        stdoutFile = partsList.get(i + 1);
+                        appendStdout = true;
+                        i++;
 
                     } else if (token.equals("2>")) {
 
-                        if (i + 1 < partsList.size()) {
-                            stderrFile = partsList.get(i + 1);
-                            i++;
+                        stderrFile = partsList.get(i + 1);
+                        appendStderr = false;
+                        i++;
 
-                            Path errPath = Paths.get(stderrFile);
+                    } else if (token.equals("2>>")) {
 
-                            if (!errPath.isAbsolute()) {
-                                errPath = Paths.get(currentDirectory, stderrFile);
-                            }
+                        stderrFile = partsList.get(i + 1);
+                        appendStderr = true;
+                        i++;
 
-                           
-                        }
-                    }
-                     else {
+                    } else if (token.equals("2>") || token.equals("2>>")) {
+                        i++; // safety skip
+                    } else {
                         echoArgs.add(token);
                     }
                 }
 
                 String output = String.join(" ", echoArgs);
 
+                
                 if (stdoutFile != null) {
 
                     Path outPath = Paths.get(stdoutFile);
@@ -203,24 +206,35 @@ public class Main {
                     }
 
                     if (appendStdout) {
-
-                        Files.writeString(
-                                outPath,
+                        Files.writeString(outPath,
                                 output + System.lineSeparator(),
-                                java.nio.file.StandardOpenOption.CREATE,
-                                java.nio.file.StandardOpenOption.APPEND
-                        );
-
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND);
                     } else {
-
-                        Files.writeString(
-                                outPath,
-                                output + System.lineSeparator()
-                        );
+                        Files.writeString(outPath,
+                                output + System.lineSeparator());
                     }
 
                 } else {
                     System.out.println(output);
+                }
+
+                // STDERR (echo normally has none, but we support redirection correctness)
+                if (stderrFile != null) {
+
+                    Path errPath = Paths.get(stderrFile);
+
+                    if (!errPath.isAbsolute()) {
+                        errPath = Paths.get(currentDirectory, stderrFile);
+                    }
+
+                    if (appendStderr) {
+                        Files.writeString(errPath, "",
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND);
+                    } else {
+                        Files.writeString(errPath, "");
+                    }
                 }
             }
 
@@ -254,7 +268,7 @@ public class Main {
                 }
             }
 
-           else if (command.startsWith("type ")) {
+            else if (command.startsWith("type ")) {
                 String cmd = command.substring(5);
 
                 if (isBuiltin(cmd)) {
@@ -271,6 +285,7 @@ public class Main {
                 }
             }
 
+            
             else {
 
                 List<String> partsList = tokenize(command);
@@ -365,9 +380,7 @@ public class Main {
                     process.waitFor();
                 }
             }
-
-         
         }
-        sc.close();
+      sc.close();
     }
-}    
+}
