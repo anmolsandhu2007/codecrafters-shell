@@ -27,37 +27,121 @@ public class Main {
        
  private static void executePipeline(String command, String currentDirectory) throws Exception {
     String[] pipelineParts = command.split("\\|");
-    List<ProcessBuilder> builders = new ArrayList<>();
-
+    
+    // Check if there is any custom shell builtin anywhere in the pipeline
+    boolean hasBuiltin = false;
     for (String part : pipelineParts) {
         List<String> args = tokenize(part.trim());
-        if (args.isEmpty()) continue;
-
-        // Note: Builtins like 'echo' or 'type' won't work perfectly inside an external 
-        // process pipeline using ProcessBuilder directly without invoking a shell wrapper,
-        // but for external commands like 'tail' and 'head', this is exactly what's needed.
-        ProcessBuilder pb = new ProcessBuilder(args);
-        pb.directory(new File(currentDirectory));
-        
-        // Inherit standard error so errors print to the console
-        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-        builders.add(pb);
+        if (!args.isEmpty() && isBuiltin(args.get(0))) {
+            hasBuiltin = true;
+            break;
+        }
     }
 
-    if (builders.isEmpty()) return;
+    // Fallback: If it's purely external commands, use the optimized native startPipeline
+    if (!hasBuiltin) {
+        List<ProcessBuilder> builders = new ArrayList<>();
+        for (String part : pipelineParts) {
+            List<String> args = tokenize(part.trim());
+            if (args.isEmpty()) continue;
+            ProcessBuilder pb = new ProcessBuilder(args);
+            pb.directory(new File(currentDirectory));
+            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+            builders.add(pb);
+        }
+        if (builders.isEmpty()) return;
+        builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        List<Process> processes = ProcessBuilder.startPipeline(builders);
+        processes.get(processes.size() - 1).waitFor();
+        return;
+    }
 
-    // Direct the final command's output to our shell's standard output
-    builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
-
-    // Start all processes concurrently in a pipeline
-    List<Process> processes = ProcessBuilder.startPipeline(builders);
-
-    // Wait for the last process in the pipeline to finish
-    Process lastProcess = processes.get(processes.size() - 1);
-    lastProcess.waitFor();
+    // Hybrid execution: Handle mixed pipelines (builtins + external processes)
+    java.io.InputStream inputSource = System.in;
+    
+    for (int i = 0; i < pipelineParts.length; i++) {
+        String part = pipelineParts[i].trim();
+        List<String> args = tokenize(part);
+        if (args.isEmpty()) continue;
+        
+        boolean isLast = (i == pipelineParts.length - 1);
+        String cmdName = args.get(0);
+        
+        if (isBuiltin(cmdName)) {
+            // 1. Run your existing builtin handler to fetch output string
+            String builtinResult = executeBuiltin(part);
+            
+            // 2. Clear out/drain previous stream asynchronously so preceding commands don't freeze
+            if (inputSource != System.in && inputSource != null) {
+                final java.io.InputStream fIn = inputSource;
+                Thread drainer = new Thread(() -> {
+                    try {
+                        byte[] buffer = new byte[1024];
+                        while (fIn.read(buffer) != -1);
+                        fIn.close();
+                    } catch (Exception ignored) {}
+                });
+                drainer.start();
+            }
+            
+            // 3. Direct the output of the builtin downstream
+            if (isLast) {
+                System.out.print(builtinResult);
+                inputSource = System.in;
+            } else {
+                inputSource = new java.io.ByteArrayInputStream(builtinResult.getBytes());
+            }
+            
+        } else {
+            // Handle external command stage
+            ProcessBuilder pb = new ProcessBuilder(args);
+            pb.directory(new File(currentDirectory));
+            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+            
+            if (inputSource == System.in) {
+                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+            } else {
+                pb.redirectInput(ProcessBuilder.Redirect.PIPE);
+            }
+            
+            if (isLast) {
+                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            } else {
+                pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+            }
+            
+            Process p = pb.start();
+            
+            // If there's an active stream feeding into this process, link them together in a thread
+            if (inputSource != System.in && inputSource != null) {
+                final java.io.InputStream src = inputSource;
+                final java.io.OutputStream dest = p.getOutputStream();
+                Thread pipeThread = new Thread(() -> {
+                    try {
+                        byte[] buffer = new byte[1024];
+                        int len;
+                        while ((len = src.read(buffer)) != -1) {
+                            dest.write(buffer, 0, len);
+                        }
+                        dest.flush();
+                    } catch (Exception ignored) {
+                    } finally {
+                        try { dest.close(); } catch (Exception ignored) {}
+                        try { src.close(); } catch (Exception ignored) {}
+                    }
+                });
+                pipeThread.start();
+            }
+            
+            if (isLast) {
+                p.waitFor();
+                inputSource = System.in;
+            } else {
+                inputSource = p.getInputStream();
+            }
+        }
+    }
 }
-//end
-
 
 private static String executeBuiltin(
         String command
