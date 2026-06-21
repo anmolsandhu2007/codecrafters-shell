@@ -306,25 +306,41 @@ else if (command.startsWith("cd ")) {
             }
 
             // =========================
-            // JOBS (stub)
-            // =========================
-            else if (command.equals("jobs")) {
+// JOBS
+// =========================
+else if (command.equals("jobs")) {
 
-                for (int i = 0; i < jobsList.size(); i++) {
+    for (int i = 0; i < jobsList.size(); i++) {
 
-                    Job job = jobsList.get(i);
+        Job job = jobsList.get(i);
 
-                    String marker = (i == jobsList.size() - 1) ? "+" : "-";
+        String marker;
 
-                    System.out.printf(
-                        "[%d]%s  %-23s %s%n",
-                        job.id,
-                        marker,
-                        job.status,
-                        job.command
-                    );
-                }
-            }
+        if (i == jobsList.size() - 1) {
+
+            // current job
+            marker = "+";
+
+        } else if (i == jobsList.size() - 2) {
+
+            // previous job
+            marker = "-";
+
+        } else {
+
+            // all older jobs
+            marker = " ";
+        }
+
+        System.out.printf(
+            "[%d]%s  %-23s %s%n",
+            job.id,
+            marker,
+            job.status,
+            job.command
+        );
+    }
+}
 
             // =========================
             // EXTERNAL COMMANDS
