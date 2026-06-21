@@ -184,7 +184,7 @@ public class Main {
                                 errPath = Paths.get(currentDirectory, stderrFile);
                             }
 
-                            Files.writeString(errPath, "");
+                           
                         }
                     }
                      else {
@@ -282,6 +282,7 @@ public class Main {
                 String stderrFile = null;
 
                 boolean appendStdout = false;
+                boolean appendStderr = false;
 
                 for (int i = 0; i < partsList.size(); i++) {
 
@@ -289,26 +290,27 @@ public class Main {
 
                     if (token.equals(">") || token.equals("1>")) {
 
-                        if (i + 1 < partsList.size()) {
-                            stdoutFile = partsList.get(i + 1);
-                            appendStdout = false;
-                            i++;
-                        }
+                        stdoutFile = partsList.get(i + 1);
+                        appendStdout = false;
+                        i++;
 
                     } else if (token.equals(">>") || token.equals("1>>")) {
 
-                        if (i + 1 < partsList.size()) {
-                            stdoutFile = partsList.get(i + 1);
-                            appendStdout = true;
-                            i++;
-                        }
+                        stdoutFile = partsList.get(i + 1);
+                        appendStdout = true;
+                        i++;
 
                     } else if (token.equals("2>")) {
 
-                        if (i + 1 < partsList.size()) {
-                            stderrFile = partsList.get(i + 1);
-                            i++;
-                        }
+                        stderrFile = partsList.get(i + 1);
+                        appendStderr = false;
+                        i++;
+
+                    } else if (token.equals("2>>")) {
+
+                        stderrFile = partsList.get(i + 1);
+                        appendStderr = true;
+                        i++;
 
                     } else {
                         cmdParts.add(token);
@@ -320,55 +322,51 @@ public class Main {
 
                 Path executable = findExecutable(cmd);
 
-            if (executable != null) {
+                if (executable != null) {
 
-                ProcessBuilder pb = new ProcessBuilder(parts);
-                pb.directory(new File(currentDirectory));
+                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    pb.directory(new File(currentDirectory));
 
-                if (stdoutFile != null) {
+                    if (stdoutFile != null) {
 
-                    Path outPath = Paths.get(stdoutFile);
+                        Path outPath = Paths.get(stdoutFile);
+                        if (!outPath.isAbsolute()) {
+                            outPath = Paths.get(currentDirectory, stdoutFile);
+                        }
 
-                    if (!outPath.isAbsolute()) {
-                        outPath = Paths.get(currentDirectory, stdoutFile);
-                    }
+                        if (appendStdout) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outPath.toFile()));
+                        } else {
+                            pb.redirectOutput(outPath.toFile());
+                        }
 
-                    if (appendStdout) {
-                        pb.redirectOutput(
-                                ProcessBuilder.Redirect.appendTo(outPath.toFile())
-                        );
                     } else {
-                        pb.redirectOutput(outPath.toFile());
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
 
-                } else {
-                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                }
+                    if (stderrFile != null) {
 
-                if (stderrFile != null) {
+                        Path errPath = Paths.get(stderrFile);
+                        if (!errPath.isAbsolute()) {
+                            errPath = Paths.get(currentDirectory, stderrFile);
+                        }
 
-                    Path errPath = Paths.get(stderrFile);
+                        if (appendStderr) {
+                            pb.redirectError(ProcessBuilder.Redirect.appendTo(errPath.toFile()));
+                        } else {
+                            pb.redirectError(errPath.toFile());
+                        }
 
-                    if (!errPath.isAbsolute()) {
-                        errPath = Paths.get(currentDirectory, stderrFile);
+                    } else {
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
 
-                    pb.redirectError(errPath.toFile());
-
-                } else {
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    Process process = pb.start();
+                    process.waitFor();
                 }
-
-                Process process = pb.start();
-                process.waitFor();
-
-            } else {
-                System.out.println(cmd + ": not found");
             }
-                
-            }
+
+         sc.close();
         }
-
-        sc.close();
     }
-}
+}    
