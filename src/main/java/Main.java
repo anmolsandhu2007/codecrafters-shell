@@ -407,14 +407,18 @@ public class Main {
                                 errPath = Paths.get(currentDirectory, stderrFile);
                             }
 
+                            try {
+                                if (!Files.exists(errPath)) {
+                                    Files.createFile(errPath);
+                                }
+                            } catch (Exception ignored) {}
+
                             if (appendStderr) {
                                 pb.redirectError(ProcessBuilder.Redirect.appendTo(errPath.toFile()));
                             } else {
                                 pb.redirectError(errPath.toFile());
                             }
 
-                        } else {
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
                     }
 
