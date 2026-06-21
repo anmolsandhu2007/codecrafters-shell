@@ -1,7 +1,6 @@
 import java.io.File;
 import java.nio.file.*;
 import java.util.*;
-import java.nio.file.StandardOpenOption;
 
 public class Main {
 
@@ -323,38 +322,40 @@ public class Main {
 
                 // stdout
                 if (stdoutFile != null) {
+
                     Path outPath = Paths.get(stdoutFile);
                     if (!outPath.isAbsolute()) {
                         outPath = Paths.get(currentDirectory, stdoutFile);
                     }
 
-                    pb.redirectOutput(
-                            appendStdout
-                                    ? ProcessBuilder.Redirect.appendTo(outPath.toFile())
-                                    : outPath.toFile()
-                    );
+                    File outFile = outPath.toFile();
+
+                    if (appendStdout) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(outFile));
+                    } else {
+                        pb.redirectOutput(outFile);
+                    }
+
                 } else {
                     pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
 
                 // stderr
                 if (stderrFile != null) {
+
                     Path errPath = Paths.get(stderrFile);
                     if (!errPath.isAbsolute()) {
                         errPath = Paths.get(currentDirectory, stderrFile);
                     }
 
-                    Files.createDirectories(errPath.getParent());
+                    File errFile = errPath.toFile();
 
-                    if (!Files.exists(errPath)) {
-                        Files.createFile(errPath);
+                    if (appendStderr) {
+                        pb.redirectError(ProcessBuilder.Redirect.appendTo(errFile));
+                    } else {
+                        pb.redirectError(errFile);
                     }
 
-                    pb.redirectError(
-                            appendStderr
-                                    ? ProcessBuilder.Redirect.appendTo(errPath.toFile())
-                                    : errPath.toFile()
-                    );
                 } else {
                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 }
