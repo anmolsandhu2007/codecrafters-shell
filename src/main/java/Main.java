@@ -125,9 +125,38 @@ public class Main {
             else if (command.startsWith("echo")) {
 
                 List<String> partsList = tokenize(command);
-                partsList.remove(0);
 
-                System.out.println(String.join(" ", partsList));
+                String outputFile = null;
+                List<String> echoArgs = new ArrayList<>();
+
+                for (int i = 1; i < partsList.size(); i++) {
+
+                    String token = partsList.get(i);
+
+                    if (token.equals(">") || token.equals("1>")) {
+                        if (i + 1 < partsList.size()) {
+                            outputFile = partsList.get(i + 1);
+                            break;
+                        }
+                    } else {
+                        echoArgs.add(token);
+                    }
+                }
+
+                String output = String.join(" ", echoArgs);
+
+                if (outputFile != null) {
+
+                    Path outPath = Paths.get(outputFile);
+
+                    if (!outPath.isAbsolute()) {
+                        outPath = Paths.get(currentDirectory, outputFile);
+                    }
+
+                    Files.writeString(outPath, output + System.lineSeparator());
+                } else {
+                    System.out.println(output);
+                }
             }
 
             else if (command.equals("pwd")) {
