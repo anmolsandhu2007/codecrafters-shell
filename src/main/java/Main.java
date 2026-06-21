@@ -31,158 +31,107 @@ public class Main {
         String currentDirectory
 ) throws Exception {
 
-    String[] parts = command.split("\\|");
+    String[] pipelineParts =
+            command.split("\\|");
 
-    // BUILTIN | BUILTIN
-    if (parts.length == 2
-            && isBuiltin(tokenize(parts[0].trim()).get(0))
-            && isBuiltin(tokenize(parts[1].trim()).get(0))) {
+    String pipedInput = "";
 
-        String output =
-                executeBuiltin(parts[0].trim());
+    for (int i = 0;
+         i < pipelineParts.length;
+         i++) {
 
-        output =
-                executeBuiltin(parts[1].trim());
-
-        System.out.print(output);
-
-        return;
-    }
-
-    // BUILTIN | external
-    if (parts.length == 2
-            && isBuiltin(tokenize(parts[0].trim()).get(0))) {
-
-        String builtinOutput =
-                executeBuiltin(parts[0].trim());
+        String part =
+                pipelineParts[i].trim();
 
         List<String> args =
-                tokenize(parts[1].trim());
+                tokenize(part);
 
-        ProcessBuilder pb =
-                new ProcessBuilder(args);
+        if (args.isEmpty()) {
 
-        pb.directory(
-                new File(currentDirectory)
-        );
-
-        pb.redirectError(
-                ProcessBuilder.Redirect.INHERIT
-        );
-
-        Process p = pb.start();
-
-        try (
-            var out = p.getOutputStream()
-        ) {
-
-            out.write(
-                builtinOutput.getBytes()
-            );
+            continue;
         }
 
-        try (
-            var in = p.getInputStream()
-        ) {
+        String cmd =
+                args.get(0);
 
-            in.transferTo(
-                System.out
-            );
+        // ==================
+        // BUILTINS
+        // ==================
+
+        if (isBuiltin(cmd)) {
+
+            pipedInput =
+                    executeBuiltin(part);
+
+            continue;
         }
 
-        p.waitFor();
-
-        return;
-    }
-
-    // external | BUILTIN
-    if (parts.length == 2
-            && isBuiltin(tokenize(parts[1].trim()).get(0))) {
+        // ==================
+        // EXTERNAL COMMANDS
+        // ==================
 
         ProcessBuilder pb =
                 new ProcessBuilder(
-                        tokenize(parts[0].trim())
+                        args
                 );
 
         pb.directory(
-                new File(currentDirectory)
+                new File(
+                        currentDirectory
+                )
         );
 
         pb.redirectError(
                 ProcessBuilder.Redirect.INHERIT
         );
 
-        Process p =
+        Process process =
                 pb.start();
+
+        // Feed previous output
+
+        if (!pipedInput.isEmpty()) {
+
+            try (
+                var out =
+                process.getOutputStream()
+            ) {
+
+                out.write(
+                        pipedInput.getBytes()
+                );
+
+                out.flush();
+            }
+
+        } else {
+
+            process.getOutputStream()
+                   .close();
+        }
 
         String output;
 
         try (
             var in =
-            p.getInputStream()
+            process.getInputStream()
         ) {
 
             output =
-                new String(
-                    in.readAllBytes()
-                );
+                    new String(
+                            in.readAllBytes()
+                    );
         }
 
-        p.waitFor();
+        process.waitFor();
 
-        String builtinResult =
-                executeBuiltin(parts[1].trim());
-
-        System.out.print(
-                builtinResult
-        );
-
-        return;
+        pipedInput =
+                output;
     }
 
-    // external | external
-
-    ProcessBuilder first =
-            new ProcessBuilder(
-                    tokenize(parts[0].trim())
-            );
-
-    ProcessBuilder second =
-            new ProcessBuilder(
-                    tokenize(parts[1].trim())
-            );
-
-    first.directory(
-            new File(currentDirectory)
+    System.out.print(
+            pipedInput
     );
-
-    second.directory(
-            new File(currentDirectory)
-    );
-
-    first.redirectError(
-            ProcessBuilder.Redirect.INHERIT
-    );
-
-    second.redirectError(
-            ProcessBuilder.Redirect.INHERIT
-    );
-
-    List<ProcessBuilder> builders =
-            List.of(
-                    first,
-                    second
-            );
-
-    List<Process> processes =
-            ProcessBuilder.startPipeline(
-                    builders
-            );
-
-    Process last =
-            processes.get(1);
-
-    last.waitFor();
 }
 private static String executeBuiltin(
         String command
