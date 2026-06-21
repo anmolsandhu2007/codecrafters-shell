@@ -28,7 +28,7 @@ public class Main {
  private static void executePipeline(String command, String currentDirectory) throws Exception {
     String[] pipelineParts = command.split("\\|");
     
-    // Check if there is any custom shell builtin anywhere in the pipeline
+    // 1. Check if there is any shell builtin anywhere in the pipeline chain
     boolean hasBuiltin = false;
     for (String part : pipelineParts) {
         List<String> args = tokenize(part.trim());
@@ -38,25 +38,40 @@ public class Main {
         }
     }
 
-    // Fallback: If it's purely external commands, use the optimized native startPipeline
+    // =========================================================================
+    // PATH A: Pure External Pipeline (Optimized Native Execution)
+    // =========================================================================
     if (!hasBuiltin) {
         List<ProcessBuilder> builders = new ArrayList<>();
+        
         for (String part : pipelineParts) {
             List<String> args = tokenize(part.trim());
             if (args.isEmpty()) continue;
+            
             ProcessBuilder pb = new ProcessBuilder(args);
             pb.directory(new File(currentDirectory));
+            
+            // Standard error inherits directly to the terminal
             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
             builders.add(pb);
         }
+
         if (builders.isEmpty()) return;
+
+        // Set the final stage's output to go back to the terminal
         builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+        // Dispatches all processes concurrently; OS connects the pipes
         List<Process> processes = ProcessBuilder.startPipeline(builders);
+        
+        // Wait for the final command in the chain to complete
         processes.get(processes.size() - 1).waitFor();
         return;
     }
 
-    // Hybrid execution: Handle mixed pipelines (builtins + external processes)
+    // =========================================================================
+    // PATH B: Hybrid Pipeline (Handles both Builtins & External Programs)
+    // =========================================================================
     java.io.InputStream inputSource = System.in;
     
     for (int i = 0; i < pipelineParts.length; i++) {
@@ -68,10 +83,10 @@ public class Main {
         String cmdName = args.get(0);
         
         if (isBuiltin(cmdName)) {
-            // 1. Run your existing builtin handler to fetch output string
+            // Stage is a shell Built-in
             String builtinResult = executeBuiltin(part);
             
-            // 2. Clear out/drain previous stream asynchronously so preceding commands don't freeze
+            // Asynchronously drain previous pipeline output if a builtin intercepts it mid-chain
             if (inputSource != System.in && inputSource != null) {
                 final java.io.InputStream fIn = inputSource;
                 Thread drainer = new Thread(() -> {
@@ -84,7 +99,7 @@ public class Main {
                 drainer.start();
             }
             
-            // 3. Direct the output of the builtin downstream
+            // Forward this builtin's data stream down the pipeline
             if (isLast) {
                 System.out.print(builtinResult);
                 inputSource = System.in;
@@ -93,17 +108,19 @@ public class Main {
             }
             
         } else {
-            // Handle external command stage
+            // Stage is an External Binary
             ProcessBuilder pb = new ProcessBuilder(args);
             pb.directory(new File(currentDirectory));
             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
             
+            // Set up input configuration for this pipeline stage
             if (inputSource == System.in) {
                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
             } else {
                 pb.redirectInput(ProcessBuilder.Redirect.PIPE);
             }
             
+            // Set up output configuration for this pipeline stage
             if (isLast) {
                 pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
             } else {
@@ -112,7 +129,7 @@ public class Main {
             
             Process p = pb.start();
             
-            // If there's an active stream feeding into this process, link them together in a thread
+            // If there's data from a preceding stage, pipe it to this new process in a separate thread
             if (inputSource != System.in && inputSource != null) {
                 final java.io.InputStream src = inputSource;
                 final java.io.OutputStream dest = p.getOutputStream();
@@ -141,7 +158,7 @@ public class Main {
             }
         }
     }
-}
+} 
 
 private static String executeBuiltin(
         String command
