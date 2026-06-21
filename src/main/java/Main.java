@@ -350,7 +350,13 @@ public class Main {
                 if (executable != null) {
 
                     ProcessBuilder pb = new ProcessBuilder(parts);
-                    pb.directory(new File(currentDirectory));
+                pb.directory(new File(currentDirectory));
+
+                if (runInBackground) {
+
+                    pb.inheritIO();
+
+                } else {
 
                     if (stdoutFile != null) {
 
@@ -385,16 +391,6 @@ public class Main {
                     } else {
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
-
-                    Process process = pb.start();
-
-                if (runInBackground) {
-
-                    System.out.println("[" + jobCounter + "] " + process.pid());
-                    jobCounter++;
-
-                } else {
-                    process.waitFor();
                 }
 
                 } else {
