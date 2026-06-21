@@ -182,20 +182,61 @@ public class Main {
 
                 String output = String.join(" ", echoArgs);
 
+                // ---------- stderr redirection ----------
+                if (stderrFile != null) {
+
+                    Path errPath = Paths.get(stderrFile);
+
+                    if (!errPath.isAbsolute()) {
+                        errPath = Paths.get(currentDirectory, stderrFile);
+                    }
+
+                    if (appendStderr) {
+
+                        Files.writeString(
+                            errPath,
+                            "",
+                            StandardOpenOption.CREATE,
+                            StandardOpenOption.APPEND
+                        );
+
+                    } else {
+
+                        Files.writeString(
+                            errPath,
+                            ""
+                        );
+                    }
+                }
+
+                // ---------- stdout redirection ----------
                 if (stdoutFile != null) {
+
                     Path outPath = Paths.get(stdoutFile);
+
                     if (!outPath.isAbsolute()) {
                         outPath = Paths.get(currentDirectory, stdoutFile);
                     }
 
                     if (appendStdout) {
-                        Files.writeString(outPath, output + "\n",
-                                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+
+                        Files.writeString(
+                            outPath,
+                            output + "\n",
+                            StandardOpenOption.CREATE,
+                            StandardOpenOption.APPEND
+                        );
+
                     } else {
-                        Files.writeString(outPath, output + "\n");
+
+                        Files.writeString(
+                            outPath,
+                            output + "\n"
+                        );
                     }
 
                 } else {
+
                     System.out.println(output);
                 }
             }
