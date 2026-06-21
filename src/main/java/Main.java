@@ -310,75 +310,81 @@ else if (command.startsWith("cd ")) {
             // =========================
             // JOBS
             // =========================
-        else if (command.equals("jobs")) {
+        
+            else if (command.equals("jobs")) {
 
-            List<Job> jobsToRemove = new ArrayList<>();
+                List<Job> jobsToRemove = new ArrayList<>();
 
-            for (int i = 0; i < jobsList.size(); i++) {
+                // First pass: detect completed jobs
+                for (Job job : jobsList) {
 
-                Job job = jobsList.get(i);
+                    if (!job.process.isAlive()) {
 
-                // Detect completion
-                if (!job.process.isAlive()) {
-
-                    job.status = "Done";
+                        job.status = "Done";
+                    }
                 }
 
-                String marker;
+                // Second pass: print jobs
+                for (int i = 0; i < jobsList.size(); i++) {
 
-                if (i == jobsList.size() - 1) {
+                    Job job = jobsList.get(i);
 
-                    marker = "+";
+                    String marker;
 
-                } else if (i == jobsList.size() - 2) {
+                    if (i == jobsList.size() - 1) {
 
-                    marker = "-";
+                        marker = "+";
 
-                } else {
+                    } else if (i == jobsList.size() - 2) {
 
-                    marker = " ";
-                }
+                        marker = "-";
 
-                // Running jobs keep &
-                if (job.status.equals("Running")) {
+                    } else {
 
-                    System.out.printf(
-                        "[%d]%s  %-23s %s%n",
-                        job.id,
-                        marker,
-                        job.status,
-                        job.command
-                    );
-
-                }
-
-                // Done jobs remove &
-                else {
+                        marker = " ";
+                    }
 
                     String cmd = job.command;
 
-                    if (cmd.endsWith(" &")) {
+                    // Running jobs keep &
+                    if (job.status.equals("Running")) {
 
-                        cmd = cmd.substring(
-                            0,
-                            cmd.length() - 2
+                        System.out.printf(
+                            "[%d]%s  %-23s %s%n",
+                            job.id,
+                            marker,
+                            job.status,
+                            cmd
                         );
+
                     }
 
-                    System.out.printf(
-                        "[%d]%s  %-23s %s%n",
-                        job.id,
-                        marker,
-                        job.status,
-                        cmd
-                    );
+                    // Done jobs lose &
+                    else {
 
-                    jobsToRemove.add(job);
+                        if (cmd.endsWith(" &")) {
+
+                            cmd = cmd.substring(
+                                0,
+                                cmd.length() - 2
+                            );
+                        }
+
+                        System.out.printf(
+                            "[%d]%s  %-23s %s%n",
+                            job.id,
+                            marker,
+                            job.status,
+                            cmd
+                        );
+
+                        jobsToRemove.add(job);
+                    }
                 }
-            }
 
-             jobsList.removeAll(jobsToRemove);
-        }
+                // Third pass: remove completed jobs
+                jobsList.removeAll(jobsToRemove);
+            }
 
             // =========================
             // EXTERNAL COMMANDS
