@@ -70,7 +70,26 @@ public class Main {
     }
 
     jobsList.removeAll(jobsToRemove);
-}
+}      
+    private static int getNextJobNumber() {
+
+        if (jobsList.isEmpty()) {
+
+            return 1;
+        }
+
+        int highest = 0;
+
+        for (Job job : jobsList) {
+
+            highest = Math.max(
+                highest,
+                job.id
+            );
+        }
+
+        return highest + 1;
+    }
 
     static List<Job> jobsList = new ArrayList<>();
 
@@ -179,7 +198,7 @@ public class Main {
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
 
-        int jobCounter = 1;
+       
 
         while (true) {
 
@@ -550,9 +569,11 @@ else if (command.startsWith("cd ")) {
 
                 if (runInBackground) {
 
+                    int jobId = getNextJobNumber();
+
                     jobsList.add(
                         new Job(
-                            jobCounter,
+                            jobId,
                             process,
                             command,
                             "Running"
@@ -560,11 +581,9 @@ else if (command.startsWith("cd ")) {
                     );
 
                     System.out.println(
-                        "[" + jobCounter + "] "
+                        "[" + jobId + "] "
                         + process.pid()
                     );
-
-                    jobCounter++;
 
                 } else {
 
