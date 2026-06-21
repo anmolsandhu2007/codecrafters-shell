@@ -364,7 +364,10 @@ public class Main {
                         cmdParts.add(token);
                     }
                 }
-
+                if (cmdParts.isEmpty()) {
+                    System.out.println(command + ": command not found");
+                    continue;
+                }
                 String[] parts = cmdParts.toArray(new String[0]);
                 String cmd = parts[0];
 
