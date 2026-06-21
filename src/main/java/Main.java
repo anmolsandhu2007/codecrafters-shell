@@ -7,6 +7,25 @@ import java.nio.file.StandardOpenOption;
 
 public class Main {
 
+    // =========================
+    // JOB STRUCTURE
+    // =========================
+    static class Job {
+        int id;
+        long pid;
+        String command;
+        String status;
+
+        Job(int id, long pid, String command, String status) {
+            this.id = id;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+
+    static List<Job> jobsList = new ArrayList<>();
+
     private static boolean isBuiltin(String cmd) {
         return cmd.equals("echo")
                 || cmd.equals("exit")
@@ -149,7 +168,9 @@ public class Main {
                 break;
             }
 
-            
+            // =========================
+            // ECHO
+            // =========================
             else if (command.startsWith("echo")) {
 
                 List<String> partsList = tokenize(command);
@@ -217,26 +238,18 @@ public class Main {
                 } else {
                     System.out.println(output);
                 }
-
-                if (stderrFile != null) {
-
-                    Path errPath = Paths.get(stderrFile);
-                    if (!errPath.isAbsolute()) {
-                        errPath = Paths.get(currentDirectory, stderrFile);
-                    }
-
-                    Files.writeString(errPath, "",
-                            StandardOpenOption.CREATE,
-                            appendStderr ? StandardOpenOption.APPEND : StandardOpenOption.TRUNCATE_EXISTING);
-                }
             }
 
-          
+            // =========================
+            // PWD
+            // =========================
             else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             }
 
-           
+            // =========================
+            // CD
+            // =========================
             else if (command.startsWith("cd ")) {
 
                 String targetDir = command.substring(3).trim();
@@ -247,7 +260,6 @@ public class Main {
                 }
 
                 Path newPath = Paths.get(targetDir);
-
                 if (!newPath.isAbsolute()) {
                     newPath = Paths.get(currentDirectory, targetDir);
                 }
@@ -261,7 +273,9 @@ public class Main {
                 }
             }
 
-         
+            // =========================
+            // TYPE
+            // =========================
             else if (command.startsWith("type ")) {
 
                 String cmd = command.substring(5);
@@ -280,12 +294,28 @@ public class Main {
                 }
             }
 
-          
+            // =========================
+            // JOBS
+            // =========================
             else if (command.equals("jobs")) {
-                // Stage requirement: no output
+
+                for (int i = 0; i < jobsList.size(); i++) {
+
+                    Job j = jobsList.get(i);
+
+                    String marker = (i == jobsList.size() - 1) ? "+" : " ";
+
+                    String status = String.format("%-24s", j.status);
+
+                    System.out.println(
+                            "[" + j.id + "]" + marker + "  " + status + j.command
+                    );
+                }
             }
 
-          
+            // =========================
+            // EXTERNAL COMMANDS
+            // =========================
             else {
 
                 boolean runInBackground = false;
@@ -391,8 +421,17 @@ public class Main {
                     Process process = pb.start();
 
                     if (runInBackground) {
+
+                        jobsList.add(new Job(
+                                jobCounter,
+                                process.pid(),
+                                command + " &",
+                                "Running"
+                        ));
+
                         System.out.println("[" + jobCounter + "] " + process.pid());
                         jobCounter++;
+
                     } else {
                         process.waitFor();
                     }
@@ -403,6 +442,6 @@ public class Main {
             }
         }
 
-       
+        sc.close();
     }
 }
