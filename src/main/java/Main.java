@@ -113,14 +113,7 @@ private static void executePipeline(
                             pipedInput
                     );
 
-            if (i ==
-                pipelineParts.length - 1) {
-
-                System.out.print(
-                        output
-                );
-
-            }
+            
 
             pipedInput =
                     output;
@@ -381,7 +374,16 @@ private static void executePipeline(
             if (command.equals("exit") || command.equals("exit 0")) {
                 break;
             }
+            // =========================
+            // PIPELINE
+            // =========================
+            else if (command.contains("|")) {
 
+                executePipeline(
+                    command,
+                    currentDirectory
+                );
+            }
             // =========================
             // ECHO
             // =========================
@@ -624,16 +626,7 @@ private static void executePipeline(
                 // Third pass: remove completed jobs
                 jobsList.removeAll(jobsToRemove);
             }
-            // =========================
-            // PIPELINE
-            // =========================
-            else if (command.contains("|")) {
-
-                executePipeline(
-                    command,
-                    currentDirectory
-                );
-            }
+            
             // =========================
             // EXTERNAL COMMANDS
             // =========================
