@@ -21,18 +21,74 @@ public class Main {
             this.command = command;
             this.status = status;
         }
+    }private static String runBuiltinPipelineCommand(
+        String cmd,
+        String input
+) {
+
+    List<String> parts = tokenize(cmd);
+
+    if (parts.isEmpty()) {
+        return "";
     }
-       private static void executePipeline(
+
+    String command = parts.get(0);
+
+    // echo
+    if (command.equals("echo")) {
+
+        return String.join(
+                " ",
+                parts.subList(1, parts.size())
+        ) + "\n";
+    }
+
+    // type
+    if (command.equals("type")) {
+
+        if (parts.size() < 2) {
+
+            return "";
+        }
+
+        String target = parts.get(1);
+
+        if (isBuiltin(target)) {
+
+            return target
+                    + " is a shell builtin\n";
+        }
+
+        Path exe =
+                findExecutable(target);
+
+        if (exe != null) {
+
+            return target
+                    + " is "
+                    + exe
+                    + "\n";
+        }
+
+        return target
+                + ": not found\n";
+    }
+
+    return null;
+}
+private static void executePipeline(
         String command,
         String currentDirectory
 ) throws Exception {
 
-    String[] pipelineParts = command.split("\\|");
+    String[] pipelineParts =
+            command.split("\\|");
 
-    List<ProcessBuilder> builders =
-            new ArrayList<>();
+    String pipedInput = "";
 
-    for (int i = 0; i < pipelineParts.length; i++) {
+    for (int i = 0;
+         i < pipelineParts.length;
+         i++) {
 
         String part =
                 pipelineParts[i].trim();
@@ -40,46 +96,98 @@ public class Main {
         List<String> args =
                 tokenize(part);
 
+        if (args.isEmpty()) {
+
+            continue;
+        }
+
+        String cmd =
+                args.get(0);
+
+        // BUILTINS
+        if (isBuiltin(cmd)) {
+
+            String output =
+                    runBuiltinPipelineCommand(
+                            part,
+                            pipedInput
+                    );
+
+            if (i ==
+                pipelineParts.length - 1) {
+
+                System.out.print(
+                        output
+                );
+
+            }
+
+            pipedInput =
+                    output;
+
+            continue;
+        }
+
+        // EXTERNAL COMMAND
         ProcessBuilder pb =
-                new ProcessBuilder(args);
+                new ProcessBuilder(
+                        args
+                );
 
         pb.directory(
-                new File(currentDirectory)
+                new File(
+                        currentDirectory
+                )
         );
 
         pb.redirectError(
                 ProcessBuilder.Redirect.INHERIT
         );
 
-        // First command reads from terminal
-        if (i == 0) {
+        Process process =
+                pb.start();
 
-            pb.redirectInput(
-                ProcessBuilder.Redirect.INHERIT
-            );
+        // Feed stdin
+        if (!pipedInput.isEmpty()) {
+
+            try (
+                var out =
+                process.getOutputStream()
+            ) {
+
+                out.write(
+                    pipedInput
+                    .getBytes()
+                );
+            }
         }
 
-        // Last command writes to terminal
-        if (i == pipelineParts.length - 1) {
+        String output;
 
-            pb.redirectOutput(
-                ProcessBuilder.Redirect.INHERIT
-            );
+        try (
+            var in =
+            process.getInputStream()
+        ) {
+
+            output =
+                new String(
+                    in.readAllBytes()
+                );
         }
 
-        builders.add(pb);
+        process.waitFor();
+
+        pipedInput = output;
     }
 
-    List<Process> processes =
-            ProcessBuilder.startPipeline(
-                    builders
-            );
-
-    // Wait only for the last process
-    processes.get(
-            processes.size() - 1
-    ).waitFor();
+    System.out.print(
+            pipedInput
+    );
 }
+       
+
+
+   
     private static void reapFinishedJobs() {
 
     List<Job> jobsToRemove = new ArrayList<>();
