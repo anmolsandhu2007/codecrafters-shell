@@ -172,7 +172,22 @@ public class Main {
                             i++;
                         }
 
-                    } else {
+                    } else if (token.equals("2>")) {
+
+                        if (i + 1 < partsList.size()) {
+                            stderrFile = partsList.get(i + 1);
+                            i++;
+
+                            Path errPath = Paths.get(stderrFile);
+
+                            if (!errPath.isAbsolute()) {
+                                errPath = Paths.get(currentDirectory, stderrFile);
+                            }
+
+                            Files.writeString(errPath, "");
+                        }
+                    }
+                     else {
                         echoArgs.add(token);
                     }
                 }
@@ -287,6 +302,14 @@ public class Main {
                             appendStdout = true;
                             i++;
                         }
+
+                    } else if (token.equals("2>")) {
+
+                        if (i + 1 < partsList.size()) {
+                            stderrFile = partsList.get(i + 1);
+                            i++;
+                        }
+
                     } else {
                         cmdParts.add(token);
                     }
