@@ -342,27 +342,23 @@ public class Main {
 
                     if (token.equals(">") || token.equals("1>")) {
 
-                        stdoutFile = partsList.get(i + 1);
+                        stdoutFile = partsList.get(++i);
                         appendStdout = false;
-                        i++;
 
                     } else if (token.equals(">>") || token.equals("1>>")) {
 
-                        stdoutFile = partsList.get(i + 1);
+                        stdoutFile = partsList.get(++i);
                         appendStdout = true;
-                        i++;
 
                     } else if (token.equals("2>")) {
 
-                        stderrFile = partsList.get(i + 1);
+                        stderrFile = partsList.get(++i);
                         appendStderr = false;
-                        i++;
 
                     } else if (token.equals("2>>")) {
 
-                        stderrFile = partsList.get(i + 1);
+                        stderrFile = partsList.get(++i);
                         appendStderr = true;
-                        i++;
 
                     } else {
                         cmdParts.add(token);
