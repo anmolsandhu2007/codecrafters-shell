@@ -13,7 +13,24 @@ public class Main {
                 || cmd.equals("pwd")
                 || cmd.equals("cd");
     }
+    private static Path findExecutable(String cmd) {
 
+        String pathEnv = System.getenv("PATH");
+        String[] dirs = pathEnv.split(File.pathSeparator);
+
+        for (String dir : dirs) {
+
+            Path p = Paths.get(dir, cmd);
+
+            if (Files.exists(p)
+                    && Files.isRegularFile(p)
+                    && Files.isExecutable(p)) {
+                return p;
+            }
+        }
+
+        return null;
+    }
     private static List<String> tokenize(String input) {
         List<String> args = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -126,7 +143,9 @@ public class Main {
 
                 List<String> partsList = tokenize(command);
 
-                String outputFile = null;
+                String stdoutFile = null;
+                String stderrFile = null;
+
                 List<String> echoArgs = new ArrayList<>();
 
                 for (int i = 1; i < partsList.size(); i++) {
@@ -134,10 +153,27 @@ public class Main {
                     String token = partsList.get(i);
 
                     if (token.equals(">") || token.equals("1>")) {
+
                         if (i + 1 < partsList.size()) {
-                            outputFile = partsList.get(i + 1);
-                            break;
+                            stdoutFile = partsList.get(i + 1);
+                            i++;
                         }
+
+                    } else if (token.equals("2>")) {
+
+                        if (i + 1 < partsList.size()) {
+                            stderrFile = partsList.get(i + 1);
+                            i++;
+
+                            Path errPath = Paths.get(stderrFile);
+
+                            if (!errPath.isAbsolute()) {
+                                errPath = Paths.get(currentDirectory, stderrFile);
+                            }
+
+                            Files.writeString(errPath, "");
+                        }
+
                     } else {
                         echoArgs.add(token);
                     }
@@ -145,15 +181,19 @@ public class Main {
 
                 String output = String.join(" ", echoArgs);
 
-                if (outputFile != null) {
+                if (stdoutFile != null) {
 
-                    Path outPath = Paths.get(outputFile);
+                    Path outPath = Paths.get(stdoutFile);
 
                     if (!outPath.isAbsolute()) {
-                        outPath = Paths.get(currentDirectory, outputFile);
+                        outPath = Paths.get(currentDirectory, stdoutFile);
                     }
 
-                    Files.writeString(outPath, output + System.lineSeparator());
+                    Files.writeString(
+                            outPath,
+                            output + System.lineSeparator()
+                    );
+
                 } else {
                     System.out.println(output);
                 }
@@ -202,17 +242,12 @@ public class Main {
 
                     boolean found = false;
 
-                    for (String dir : dirs) {
-                        Path p = Paths.get(dir, cmd);
+                    Path executable = findExecutable(cmd);
 
-                        if (Files.exists(p)
-                                && Files.isRegularFile(p)
-                                && Files.isExecutable(p)) {
-
-                            System.out.println(cmd + " is " + p);
-                            found = true;
-                            break;
-                        }
+                    if (executable != null) {
+                        System.out.println(cmd + " is " + executable);
+                    } else {
+                        System.out.println(cmd + ": not found");
                     }
 
                     if (!found) {
@@ -227,16 +262,28 @@ public class Main {
                 if (partsList.isEmpty()) continue;
 
                 List<String> cmdParts = new ArrayList<>();
-                String outputFile = null;
+
+                String stdoutFile = null;
+                String stderrFile = null;
 
                 for (int i = 0; i < partsList.size(); i++) {
+
                     String token = partsList.get(i);
 
                     if (token.equals(">") || token.equals("1>")) {
+
                         if (i + 1 < partsList.size()) {
-                            outputFile = partsList.get(i + 1);
+                            stdoutFile = partsList.get(i + 1);
                             i++;
                         }
+
+                    } else if (token.equals("2>")) {
+
+                        if (i + 1 < partsList.size()) {
+                            stderrFile = partsList.get(i + 1);
+                            i++;
+                        }
+
                     } else {
                         cmdParts.add(token);
                     }
@@ -245,47 +292,48 @@ public class Main {
                 String[] parts = cmdParts.toArray(new String[0]);
                 String cmd = parts[0];
 
-                String pathEnv = System.getenv("PATH");
-                String[] dirs = pathEnv.split(File.pathSeparator);
+                Path executable = findExecutable(cmd);
 
-                boolean found = false;
+            if (executable != null) {
 
-                for (String dir : dirs) {
-                    Path p = Paths.get(dir, cmd);
+                ProcessBuilder pb = new ProcessBuilder(parts);
+                pb.directory(new File(currentDirectory));
 
-                    if (Files.exists(p)
-                            && Files.isRegularFile(p)
-                            && Files.isExecutable(p)) {
+                if (stdoutFile != null) {
 
-                        found = true;
+                    Path outPath = Paths.get(stdoutFile);
 
-                        ProcessBuilder pb = new ProcessBuilder(parts);
-                        pb.directory(new File(currentDirectory));
-
-                        if (outputFile != null) {
-
-                            Path outPath = Paths.get(outputFile);
-
-                            if (!outPath.isAbsolute()) {
-                                outPath = Paths.get(currentDirectory, outputFile);
-                            }
-
-                            pb.redirectOutput(outPath.toFile());
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-
-                        } else {
-                            pb.inheritIO();
-                        }
-
-                        Process process = pb.start();
-                        process.waitFor();
-
-                        break;
+                    if (!outPath.isAbsolute()) {
+                        outPath = Paths.get(currentDirectory, stdoutFile);
                     }
+
+                    pb.redirectOutput(outPath.toFile());
+
+                } else {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
-                if (!found) {
-                    System.out.println(cmd + ": not found");
+
+                if (stderrFile != null) {
+
+                    Path errPath = Paths.get(stderrFile);
+
+                    if (!errPath.isAbsolute()) {
+                        errPath = Paths.get(currentDirectory, stderrFile);
+                    }
+
+                    pb.redirectError(errPath.toFile());
+
+                } else {
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 }
+
+                Process process = pb.start();
+                process.waitFor();
+
+            } else {
+                System.out.println(cmd + ": not found");
+            }
+                
             }
         }
 
