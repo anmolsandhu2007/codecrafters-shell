@@ -251,7 +251,21 @@ public class Main {
             // JOBS (stub)
             // =========================
             else if (command.equals("jobs")) {
-                // empty for now (later stage)
+
+                for (int i = 0; i < jobsList.size(); i++) {
+
+                    Job job = jobsList.get(i);
+
+                    String marker = (i == jobsList.size() - 1) ? "+" : "-";
+
+                    System.out.printf(
+                        "[%d]%s  %-23s %s%n",
+                        job.id,
+                        marker,
+                        job.status,
+                        job.command
+                    );
+                }
             }
 
             // =========================
@@ -363,7 +377,7 @@ public class Main {
                 Process process = pb.start();
 
                 if (runInBackground) {
-                    jobsList.add(new Job(jobCounter, process.pid(), command + " &", "Running"));
+                    jobsList.add(new Job(jobCounter, process.pid(), command , "Running"));
                     System.out.println("[" + jobCounter + "] " + process.pid());
                     jobCounter++;
                 } else {
