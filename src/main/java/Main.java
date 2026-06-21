@@ -337,6 +337,8 @@ public class Main {
 
                 Path executable = findExecutable(cmd);
 
+                
+
                 if (executable != null) {
 
                     ProcessBuilder pb = new ProcessBuilder(parts);
@@ -378,6 +380,10 @@ public class Main {
 
                     Process process = pb.start();
                     process.waitFor();
+
+                } else {
+
+                    System.out.println(cmd + ": command not found");
                 }
             }
         }
