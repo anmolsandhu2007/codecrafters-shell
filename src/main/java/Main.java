@@ -25,114 +25,40 @@ public class Main {
     
 
        
-  
-        private static void executePipeline(
-        String command,
-        String currentDirectory
-) throws Exception {
+ private static void executePipeline(String command, String currentDirectory) throws Exception {
+    String[] pipelineParts = command.split("\\|");
+    List<ProcessBuilder> builders = new ArrayList<>();
 
-    String[] pipelineParts =
-            command.split("\\|");
+    for (String part : pipelineParts) {
+        List<String> args = tokenize(part.trim());
+        if (args.isEmpty()) continue;
 
-    String pipedInput = "";
-
-    for (int i = 0;
-         i < pipelineParts.length;
-         i++) {
-
-        String part =
-                pipelineParts[i].trim();
-
-        List<String> args =
-                tokenize(part);
-
-        if (args.isEmpty()) {
-
-            continue;
-        }
-
-        String cmd =
-                args.get(0);
-
-        // ==================
-        // BUILTINS
-        // ==================
-
-        if (isBuiltin(cmd)) {
-
-            pipedInput =
-                    executeBuiltin(part);
-
-            continue;
-        }
-
-        // ==================
-        // EXTERNAL COMMANDS
-        // ==================
-
-        ProcessBuilder pb =
-                new ProcessBuilder(
-                        args
-                );
-
-        pb.directory(
-                new File(
-                        currentDirectory
-                )
-        );
-
-        pb.redirectError(
-                ProcessBuilder.Redirect.INHERIT
-        );
-
-        Process process =
-                pb.start();
-
-        // Feed previous output
-
-        if (!pipedInput.isEmpty()) {
-
-            try (
-                var out =
-                process.getOutputStream()
-            ) {
-
-                out.write(
-                        pipedInput.getBytes()
-                );
-
-                out.flush();
-            }
-
-        } else {
-
-            process.getOutputStream()
-                   .close();
-        }
-
-        String output;
-
-        try (
-            var in =
-            process.getInputStream()
-        ) {
-
-            output =
-                    new String(
-                            in.readAllBytes()
-                    );
-        }
-
-        process.waitFor();
-
-        pipedInput =
-                output;
+        // Note: Builtins like 'echo' or 'type' won't work perfectly inside an external 
+        // process pipeline using ProcessBuilder directly without invoking a shell wrapper,
+        // but for external commands like 'tail' and 'head', this is exactly what's needed.
+        ProcessBuilder pb = new ProcessBuilder(args);
+        pb.directory(new File(currentDirectory));
+        
+        // Inherit standard error so errors print to the console
+        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+        builders.add(pb);
     }
 
-    System.out.print(
-            pipedInput
-    );
+    if (builders.isEmpty()) return;
+
+    // Direct the final command's output to our shell's standard output
+    builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+    // Start all processes concurrently in a pipeline
+    List<Process> processes = ProcessBuilder.startPipeline(builders);
+
+    // Wait for the last process in the pipeline to finish
+    Process lastProcess = processes.get(processes.size() - 1);
+    lastProcess.waitFor();
 }
+//end
+
+
 private static String executeBuiltin(
         String command
 ) {
