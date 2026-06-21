@@ -3,7 +3,7 @@ import java.nio.file.*;
 import java.util.*;
 
 public class Main {
-
+    
     // =========================
     // JOB STRUCTURE
     // =========================
@@ -22,6 +22,55 @@ public class Main {
             this.status = status;
         }
     }
+    private static void reapFinishedJobs() {
+
+    List<Job> jobsToRemove = new ArrayList<>();
+
+    for (int i = 0; i < jobsList.size(); i++) {
+
+        Job job = jobsList.get(i);
+
+        if (!job.process.isAlive()) {
+
+            String marker;
+
+            if (i == jobsList.size() - 1) {
+
+                marker = "+";
+
+            } else if (i == jobsList.size() - 2) {
+
+                marker = "-";
+
+            } else {
+
+                marker = " ";
+            }
+
+            String cmd = job.command;
+
+            if (cmd.endsWith(" &")) {
+
+                cmd = cmd.substring(
+                    0,
+                    cmd.length() - 2
+                );
+            }
+
+            System.out.printf(
+                "[%d]%s  %-23s %s%n",
+                job.id,
+                marker,
+                "Done",
+                cmd
+            );
+
+            jobsToRemove.add(job);
+        }
+    }
+
+    jobsList.removeAll(jobsToRemove);
+}
 
     static List<Job> jobsList = new ArrayList<>();
 
@@ -134,9 +183,14 @@ public class Main {
 
         while (true) {
 
+            
+
+            reapFinishedJobs();
+
             System.out.print("$ ");
 
             if (!sc.hasNextLine()) break;
+
             String command = sc.nextLine();
 
             if (command.equals("exit") || command.equals("exit 0")) {
