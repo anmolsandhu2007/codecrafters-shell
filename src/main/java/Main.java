@@ -249,25 +249,42 @@ public class Main {
             }
 
             // =========================
-            // CD
-            // =========================
-            else if (command.startsWith("cd ")) {
+// CD
+// =========================
+else if (command.startsWith("cd ")) {
 
-                String targetDir = command.substring(3).trim();
+    String targetDir = command.substring(3).trim();
 
-                Path newPath = Paths.get(targetDir);
-                if (!newPath.isAbsolute()) {
-                    newPath = Paths.get(currentDirectory, targetDir);
-                }
+    // Handle ~
+    if (targetDir.equals("~")) {
+        targetDir = System.getenv("HOME");
 
-                newPath = newPath.normalize();
+        // Fallback
+        if (targetDir == null) {
+            targetDir = System.getProperty("user.home");
+        }
+    }
 
-                if (Files.exists(newPath) && Files.isDirectory(newPath)) {
-                    currentDirectory = newPath.toString();
-                } else {
-                    System.out.println("cd: " + targetDir + ": No such file or directory");
-                }
-            }
+    Path newPath = Paths.get(targetDir);
+
+    if (!newPath.isAbsolute()) {
+        newPath = Paths.get(currentDirectory, targetDir);
+    }
+
+    newPath = newPath.normalize();
+
+    if (Files.exists(newPath) && Files.isDirectory(newPath)) {
+
+        currentDirectory = newPath.toString();
+
+    } else {
+
+        System.out.println(
+            "cd: " + command.substring(3).trim()
+            + ": No such file or directory"
+        );
+    }
+}
 
             // =========================
             // TYPE
