@@ -3,6 +3,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.nio.file.StandardOpenOption;
 
 public class Main {
 
@@ -145,6 +146,9 @@ public class Main {
 
                 String stdoutFile = null;
                 String stderrFile = null;
+                
+
+                boolean appendStdout = false;
 
                 List<String> echoArgs = new ArrayList<>();
 
@@ -156,22 +160,16 @@ public class Main {
 
                         if (i + 1 < partsList.size()) {
                             stdoutFile = partsList.get(i + 1);
+                            appendStdout = false;
                             i++;
                         }
 
-                    } else if (token.equals("2>")) {
+                    } else if (token.equals(">>") || token.equals("1>>")) {
 
                         if (i + 1 < partsList.size()) {
-                            stderrFile = partsList.get(i + 1);
+                            stdoutFile = partsList.get(i + 1);
+                            appendStdout = true;
                             i++;
-
-                            Path errPath = Paths.get(stderrFile);
-
-                            if (!errPath.isAbsolute()) {
-                                errPath = Paths.get(currentDirectory, stderrFile);
-                            }
-
-                            Files.writeString(errPath, "");
                         }
 
                     } else {
@@ -189,10 +187,22 @@ public class Main {
                         outPath = Paths.get(currentDirectory, stdoutFile);
                     }
 
-                    Files.writeString(
-                            outPath,
-                            output + System.lineSeparator()
-                    );
+                    if (appendStdout) {
+
+                        Files.writeString(
+                                outPath,
+                                output + System.lineSeparator(),
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND
+                        );
+
+                    } else {
+
+                        Files.writeString(
+                                outPath,
+                                output + System.lineSeparator()
+                        );
+                    }
 
                 } else {
                     System.out.println(output);
@@ -256,6 +266,8 @@ public class Main {
                 String stdoutFile = null;
                 String stderrFile = null;
 
+                boolean appendStdout = false;
+
                 for (int i = 0; i < partsList.size(); i++) {
 
                     String token = partsList.get(i);
@@ -264,16 +276,17 @@ public class Main {
 
                         if (i + 1 < partsList.size()) {
                             stdoutFile = partsList.get(i + 1);
+                            appendStdout = false;
                             i++;
                         }
 
-                    } else if (token.equals("2>")) {
+                    } else if (token.equals(">>") || token.equals("1>>")) {
 
                         if (i + 1 < partsList.size()) {
-                            stderrFile = partsList.get(i + 1);
+                            stdoutFile = partsList.get(i + 1);
+                            appendStdout = true;
                             i++;
                         }
-
                     } else {
                         cmdParts.add(token);
                     }
@@ -297,7 +310,13 @@ public class Main {
                         outPath = Paths.get(currentDirectory, stdoutFile);
                     }
 
-                    pb.redirectOutput(outPath.toFile());
+                    if (appendStdout) {
+                        pb.redirectOutput(
+                                ProcessBuilder.Redirect.appendTo(outPath.toFile())
+                        );
+                    } else {
+                        pb.redirectOutput(outPath.toFile());
+                    }
 
                 } else {
                     pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
