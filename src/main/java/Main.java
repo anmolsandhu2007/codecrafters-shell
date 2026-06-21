@@ -229,28 +229,18 @@ public class Main {
                 }
             }
 
-            else if (command.startsWith("type ")) {
-
+           else if (command.startsWith("type ")) {
                 String cmd = command.substring(5);
 
                 if (isBuiltin(cmd)) {
                     System.out.println(cmd + " is a shell builtin");
                 } else {
 
-                    String pathEnv = System.getenv("PATH");
-                    String[] dirs = pathEnv.split(File.pathSeparator);
-
-                    boolean found = false;
-
                     Path executable = findExecutable(cmd);
 
                     if (executable != null) {
                         System.out.println(cmd + " is " + executable);
                     } else {
-                        System.out.println(cmd + ": not found");
-                    }
-
-                    if (!found) {
                         System.out.println(cmd + ": not found");
                     }
                 }
