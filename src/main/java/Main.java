@@ -205,7 +205,10 @@ public class Main {
                     for (String dir : dirs) {
                         Path p = Paths.get(dir, cmd);
 
-                        if (Files.exists(p)) {
+                        if (Files.exists(p)
+                                && Files.isRegularFile(p)
+                                && Files.isExecutable(p)) {
+
                             System.out.println(cmd + " is " + p);
                             found = true;
                             break;
@@ -248,10 +251,11 @@ public class Main {
                 boolean found = false;
 
                 for (String dir : dirs) {
-
                     Path p = Paths.get(dir, cmd);
 
-                    if (Files.exists(p)) {
+                    if (Files.exists(p)
+                            && Files.isRegularFile(p)
+                            && Files.isExecutable(p)) {
 
                         found = true;
 
@@ -279,7 +283,6 @@ public class Main {
                         break;
                     }
                 }
-
                 if (!found) {
                     System.out.println(cmd + ": not found");
                 }
