@@ -8,12 +8,13 @@ import java.nio.file.StandardOpenOption;
 public class Main {
 
     private static boolean isBuiltin(String cmd) {
-        return cmd.equals("echo")
-                || cmd.equals("exit")
-                || cmd.equals("type")
-                || cmd.equals("pwd")
-                || cmd.equals("cd");
-    }
+    return cmd.equals("echo")
+            || cmd.equals("exit")
+            || cmd.equals("type")
+            || cmd.equals("pwd")
+            || cmd.equals("cd")
+            || cmd.equals("jobs");   
+}
 
     private static Path findExecutable(String cmd) {
 
@@ -283,6 +284,8 @@ public class Main {
                         System.out.println(cmd + ": not found");
                     }
                 }
+            }else if (command.equals("jobs")) {
+
             }
 
             
