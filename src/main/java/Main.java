@@ -8,14 +8,16 @@ public class Main {
     // JOB STRUCTURE
     // =========================
     static class Job {
+
         int id;
-        long pid;
+        Process process;
         String command;
         String status;
 
-        Job(int id, long pid, String command, String status) {
+        Job(int id, Process process, String command, String status) {
+
             this.id = id;
-            this.pid = pid;
+            this.process = process;
             this.command = command;
             this.status = status;
         }
@@ -306,41 +308,77 @@ else if (command.startsWith("cd ")) {
             }
 
             // =========================
-// JOBS
-// =========================
-else if (command.equals("jobs")) {
+            // JOBS
+            // =========================
+        else if (command.equals("jobs")) {
 
-    for (int i = 0; i < jobsList.size(); i++) {
+            List<Job> jobsToRemove = new ArrayList<>();
 
-        Job job = jobsList.get(i);
+            for (int i = 0; i < jobsList.size(); i++) {
 
-        String marker;
+                Job job = jobsList.get(i);
 
-        if (i == jobsList.size() - 1) {
+                // Detect completion
+                if (!job.process.isAlive()) {
 
-            // current job
-            marker = "+";
+                    job.status = "Done";
+                }
 
-        } else if (i == jobsList.size() - 2) {
+                String marker;
 
-            // previous job
-            marker = "-";
+                if (i == jobsList.size() - 1) {
 
-        } else {
+                    marker = "+";
 
-            // all older jobs
-            marker = " ";
+                } else if (i == jobsList.size() - 2) {
+
+                    marker = "-";
+
+                } else {
+
+                    marker = " ";
+                }
+
+                // Running jobs keep &
+                if (job.status.equals("Running")) {
+
+                    System.out.printf(
+                        "[%d]%s  %-23s %s%n",
+                        job.id,
+                        marker,
+                        job.status,
+                        job.command
+                    );
+
+                }
+
+                // Done jobs remove &
+                else {
+
+                    String cmd = job.command;
+
+                    if (cmd.endsWith(" &")) {
+
+                        cmd = cmd.substring(
+                            0,
+                            cmd.length() - 2
+                        );
+                    }
+
+                    System.out.printf(
+                        "[%d]%s  %-23s %s%n",
+                        job.id,
+                        marker,
+                        job.status,
+                        cmd
+                    );
+
+                    jobsToRemove.add(job);
+                }
+            }
+
+             jobsList.removeAll(jobsToRemove);
         }
-
-        System.out.printf(
-            "[%d]%s  %-23s %s%n",
-            job.id,
-            marker,
-            job.status,
-            job.command
-        );
-    }
-}
 
             // =========================
             // EXTERNAL COMMANDS
@@ -451,10 +489,25 @@ else if (command.equals("jobs")) {
                 Process process = pb.start();
 
                 if (runInBackground) {
-                    jobsList.add(new Job(jobCounter, process.pid(), command , "Running"));
-                    System.out.println("[" + jobCounter + "] " + process.pid());
+
+                    jobsList.add(
+                        new Job(
+                            jobCounter,
+                            process,
+                            command,
+                            "Running"
+                        )
+                    );
+
+                    System.out.println(
+                        "[" + jobCounter + "] "
+                        + process.pid()
+                    );
+
                     jobCounter++;
+
                 } else {
+
                     process.waitFor();
                 }
             }
