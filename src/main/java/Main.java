@@ -134,7 +134,7 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
-
+        int jobCounter = 1;
         while (true) {
 
             System.out.print("$ ");
@@ -290,10 +290,15 @@ public class Main {
 
             
             else {
-
+                
                 List<String> partsList = tokenize(command);
                 if (partsList.isEmpty()) continue;
+                boolean runInBackground = false;
 
+                if (partsList.get(partsList.size() - 1).equals("&")) {
+                    runInBackground = true;
+                    partsList.remove(partsList.size() - 1);
+                }
                 List<String> cmdParts = new ArrayList<>();
 
                 String stdoutFile = null;
@@ -334,7 +339,7 @@ public class Main {
                         cmdParts.add(token);
                     }
                 }
-
+                
                 String[] parts = cmdParts.toArray(new String[0]);
                 String cmd = parts[0];
 
@@ -382,7 +387,15 @@ public class Main {
                     }
 
                     Process process = pb.start();
+
+                if (runInBackground) {
+
+                    System.out.println("[" + jobCounter + "] " + process.pid());
+                    jobCounter++;
+
+                } else {
                     process.waitFor();
+                }
 
                 } else {
 
